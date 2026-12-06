@@ -1,0 +1,6 @@
+{
+  "name": "Gemelo Digital Industrial — Silos y Prensas",
+  "description": "Simulador industrial avanzado y módulo matemático para monitoreo de silos, cálculo de vaciado por prensa, estados operativos y diagnóstico inteligente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
