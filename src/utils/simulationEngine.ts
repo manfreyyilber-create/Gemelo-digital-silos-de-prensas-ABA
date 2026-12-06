@@ -248,19 +248,38 @@ export function calculatePlantSimulation(
         ? round2(Math.min(press.capacidad_geometrica, Math.max(0, rawVacios)))
         : 0;
 
-      // 1. Metros con producto
-      const metrosProducto = round2(
+      // 1. Medición base (en hora_ultima_medicion)
+      const metrosProductoBase = round2(
         Math.max(0, press.capacidad_geometrica - clampedVacios)
       );
 
-      // 2. Toneladas actuales
-      const toneladasActuales = round2(metrosProducto * press.densidad);
+      // 2. Toneladas base
+      const toneladasBase = round2(metrosProductoBase * press.densidad);
 
-      // 3. Tiempo de vaciado
+      // 3. Tiempo de vaciado desde la medición base
       const tiempoVaciado: number | string =
-        tph <= 0 ? MSG_PRENSA_DETENIDA : round2(toneladasActuales / tph);
+        tph <= 0 ? MSG_PRENSA_DETENIDA : round2(toneladasBase / tph);
 
-      // 4. Tiempo restante y hora estimada de vaciado
+      // 4. Inventario dinámico actual descontando consumo en el tiempo transcurrido
+      const consumidoRaw =
+        tph > 0 ? round2(tph * Math.max(0, tiempoTranscurrido)) : 0;
+      const consumidoToneladas = round2(Math.min(toneladasBase, consumidoRaw));
+      const toneladasActuales = round2(
+        Math.max(0, toneladasBase - consumidoToneladas)
+      );
+      const metrosProductoActual =
+        toneladasActuales <= 0
+          ? 0
+          : round2(toneladasActuales / press.densidad);
+      const metrosVaciosActual = round2(
+        Math.max(0, press.capacidad_geometrica - metrosProductoActual)
+      );
+      const disminucionPorcentaje =
+        toneladasBase > 0
+          ? round2((consumidoToneladas / toneladasBase) * 100)
+          : 0;
+
+      // 5. Tiempo restante y hora estimada de vaciado
       let tiempoRestante: number | string;
       let horaEstimadaVaciado: string | null = null;
       if (tph <= 0) {
@@ -278,12 +297,14 @@ export function calculatePlantSimulation(
         }
       }
 
-      // 5. Estados automáticos
+      // 6. Estados automáticos (Vacío a 0 t, Vaciado crítico < 10%, Sobreconsumo > 9 TPH)
       const nivelPorcentaje = round2(
-        (metrosProducto / press.capacidad_geometrica) * 100
+        (metrosProductoActual / press.capacidad_geometrica) * 100
       );
       let estado: SiloEstado = 'Normal';
-      if (nivelPorcentaje < 10) {
+      if (toneladasActuales <= 0) {
+        estado = 'Vacío';
+      } else if (nivelPorcentaje < 10) {
         estado = 'Vaciado crítico';
       } else if (tph > 9) {
         estado = 'Sobreconsumo';
@@ -295,8 +316,13 @@ export function calculatePlantSimulation(
         pressId: press.id,
         pressName: press.nombre,
         capacidad_geometrica: press.capacidad_geometrica,
-        metros_vacios: clampedVacios,
-        metros_producto: metrosProducto,
+        metros_vacios_base: clampedVacios,
+        metros_producto_base: metrosProductoBase,
+        toneladas_base: toneladasBase,
+        consumido_toneladas: consumidoToneladas,
+        disminucion_porcentaje: disminucionPorcentaje,
+        metros_vacios: metrosVaciosActual,
+        metros_producto: metrosProductoActual,
         densidad: press.densidad,
         toneladas_actuales: toneladasActuales,
         consumo_tph: tph,
@@ -308,7 +334,8 @@ export function calculatePlantSimulation(
         nivel_porcentaje: nivelPorcentaje,
         tiempo_transcurrido_horas: tiempoTranscurrido,
         hora_estimada_vaciado: horaEstimadaVaciado,
-        alerta_sobreconsumo_con_critico: nivelPorcentaje < 10 && tph > 9,
+        alerta_sobreconsumo_con_critico:
+          (toneladasActuales <= 0 || nivelPorcentaje < 10) && tph > 9,
       });
     }
   }
@@ -330,6 +357,7 @@ export function buildHeuristicDiagnostics(silos: SiloViewModel[]): {
   const totalToneladas = round2(
     silos.reduce((acc, s) => acc + s.toneladas_actuales, 0)
   );
+  const vacios = silos.filter((s) => s.estado === 'Vacío');
   const criticos = silos.filter((s) => s.estado === 'Vaciado crítico');
   const sobreconsumo = silos.filter(
     (s) => s.estado === 'Sobreconsumo' || s.alerta_sobreconsumo_con_critico
@@ -341,8 +369,14 @@ export function buildHeuristicDiagnostics(silos: SiloViewModel[]): {
 
   const diagParts: string[] = [];
   diagParts.push(
-    `Inventario total en planta: ${totalToneladas.toFixed(2)} t distribuidas en 8 silos.`
+    `Inventario estimado actual en planta: ${totalToneladas.toFixed(2)} t distribuidas en 8 silos.`
   );
+
+  if (vacios.length > 0) {
+    diagParts.push(
+      `Silo(s) vacío(s) (0.00 t): ${vacios.map((s) => `Silo ${s.id}`).join(', ')}.`
+    );
+  }
 
   if (criticos.length > 0) {
     diagParts.push(
@@ -370,11 +404,12 @@ export function buildHeuristicDiagnostics(silos: SiloViewModel[]): {
     diagParts.push(
       `Tiempo restante vencido en Silo(s) ${agotados
         .map((s) => s.id)
-        .join(', ')}, lo que indica probable agotamiento físico o recarga no registrada.`
+        .join(', ')}, lo que indica agotamiento físico o recarga no registrada.`
     );
   }
 
   if (
+    vacios.length === 0 &&
     criticos.length === 0 &&
     sobreconsumo.length === 0 &&
     detenidos.length === 0 &&
@@ -386,11 +421,14 @@ export function buildHeuristicDiagnostics(silos: SiloViewModel[]): {
   }
 
   const recParts: string[] = [];
-  if (agotados.length > 0) {
+  if (vacios.length > 0 || agotados.length > 0) {
+    const targetIds = Array.from(
+      new Set([...vacios.map((s) => s.id), ...agotados.map((s) => s.id)])
+    );
     recParts.push(
-      `1) Verificar físicamente el nivel de ${agotados
-        .map((s) => `Silo ${s.id}`)
-        .join(', ')} y actualizar la medición en consola.`
+      `1) Verificar físicamente el nivel de ${targetIds
+        .map((id) => `Silo ${id}`)
+        .join(', ')}, iniciar recarga inmediata y actualizar la medición en consola.`
     );
   }
   if (criticos.length > 0) {

@@ -53,6 +53,7 @@ export function PlantSchematicView({
       return sum + (first ? first.consumo_tph : 0);
     }, 0)
   );
+  const emptyCount = silos.filter((s) => s.estado === 'Vacío').length;
   const criticalCount = silos.filter((s) => s.estado === 'Vaciado crítico').length;
   const overCount = silos.filter(
     (s) => s.estado === 'Sobreconsumo' || s.alerta_sobreconsumo_con_critico
@@ -116,7 +117,7 @@ export function PlantSchematicView({
             <span className="text-xs font-mono text-slate-500">/ 8 silos</span>
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            {criticalCount} crítico(s) · {overCount} sobreconsumo
+            {emptyCount} vacío(s) · {criticalCount} crítico(s) · {overCount} sobreconsumo
           </div>
         </div>
 
@@ -205,21 +206,22 @@ export function PlantSchematicView({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 text-xs">
             <div>
-              <div className="text-slate-500">Metros con producto</div>
+              <div className="text-slate-500">Medición base ({selectedSilo.hora_ultima_medicion})</div>
               <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-                {selectedSilo.capacidad_geometrica} − {selectedSilo.metros_vacios} ={' '}
-                {selectedSilo.metros_producto.toFixed(2)} m
+                {selectedSilo.metros_producto_base.toFixed(2)} m ·{' '}
+                {selectedSilo.toneladas_base.toFixed(2)} t
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Toneladas actuales</div>
+              <div className="text-slate-500">Consumo transcurrido ({selectedSilo.tiempo_transcurrido_horas.toFixed(2)} h)</div>
               <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-                {selectedSilo.metros_producto.toFixed(2)} × {selectedSilo.densidad} ={' '}
+                −{selectedSilo.consumido_toneladas.toFixed(2)} t (−
+                {selectedSilo.disminucion_porcentaje.toFixed(1)}%) →{' '}
                 {selectedSilo.toneladas_actuales.toFixed(2)} t
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Tiempo de vaciado</div>
+              <div className="text-slate-500">Tiempo total de vaciado</div>
               <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
                 {selectedSilo.tiempo_vaciado_horas === MSG_PRENSA_DETENIDA
                   ? MSG_PRENSA_DETENIDA

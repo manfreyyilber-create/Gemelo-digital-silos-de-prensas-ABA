@@ -10,7 +10,7 @@ export type SiloKey =
   | 'silo_33'
   | 'silo_32';
 
-export type SiloEstado = 'Normal' | 'Vaciado crítico' | 'Sobreconsumo';
+export type SiloEstado = 'Normal' | 'Vaciado crítico' | 'Sobreconsumo' | 'Vacío';
 
 export interface PressConfig {
   id: PressId;
@@ -49,6 +49,11 @@ export interface SiloViewModel extends SiloCalculationOutput {
   pressId: PressId;
   pressName: string;
   capacidad_geometrica: number;
+  metros_vacios_base: number;
+  metros_producto_base: number;
+  toneladas_base: number;
+  consumido_toneladas: number;
+  disminucion_porcentaje: number;
   nivel_porcentaje: number;
   tiempo_transcurrido_horas: number;
   hora_estimada_vaciado: string | null;

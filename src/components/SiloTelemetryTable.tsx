@@ -78,6 +78,7 @@ export function SiloTelemetryTable({
 
   const filterTabs: FilterOption[] = [
     'Todos',
+    'Vacío',
     'Vaciado crítico',
     'Sobreconsumo',
     'Normal',
@@ -161,7 +162,7 @@ export function SiloTelemetryTable({
             ) : (
               filtered.map((s) => {
                 const stateMeta =
-                  s.estado === 'Vaciado crítico'
+                  s.estado === 'Vacío' || s.estado === 'Vaciado crítico'
                     ? { glyph: '✖', cls: 'text-red-700 font-semibold' }
                     : s.estado === 'Sobreconsumo'
                       ? { glyph: '▲', cls: 'text-amber-700 font-semibold' }

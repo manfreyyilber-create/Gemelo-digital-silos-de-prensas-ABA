@@ -19,35 +19,45 @@ export function SiloVesselVisual({
   const fillPct = Math.max(0, Math.min(100, silo.nivel_porcentaje));
 
   const stateDisplay = (() => {
+    if (silo.estado === 'Vacío') {
+      return {
+        glyph: '✖',
+        label: 'Vacío',
+        textClass: 'text-red-700 font-semibold',
+        fillClass: 'bg-red-500/80',
+        cardAlertClass: 'border-red-300 bg-red-50/30',
+      };
+    }
     if (silo.estado === 'Vaciado crítico') {
       return {
         glyph: '✖',
         label: 'Vaciado crítico',
-        textClass: 'text-red-700',
+        textClass: 'text-red-700 font-semibold',
         fillClass: 'bg-red-500/80',
-        borderClass: 'border-red-300',
+        cardAlertClass: 'border-slate-200 bg-slate-50/50',
       };
     }
     if (silo.estado === 'Sobreconsumo') {
       return {
         glyph: '▲',
         label: 'Sobreconsumo',
-        textClass: 'text-amber-700',
+        textClass: 'text-amber-700 font-semibold',
         fillClass: 'bg-amber-500/80',
-        borderClass: 'border-amber-300',
+        cardAlertClass: 'border-slate-200 bg-slate-50/50',
       };
     }
     return {
       glyph: '●',
       label: 'Normal',
-      textClass: 'text-emerald-700',
+      textClass: 'text-emerald-700 font-medium',
       fillClass: 'bg-sky-600/85',
-      borderClass: 'border-slate-200',
+      cardAlertClass: 'border-slate-200 bg-slate-50/50',
     };
   })();
 
   const isStopped = silo.tiempo_vaciado_horas === MSG_PRENSA_DETENIDA;
   const isExpired = silo.tiempo_restante_horas === MSG_SILO_VACIO;
+  const isEmpty = silo.estado === 'Vacío';
 
   return (
     <button
@@ -55,8 +65,10 @@ export function SiloVesselVisual({
       onClick={() => onSelect(silo)}
       className={`group text-left w-full rounded-md border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
         isSelected
-          ? 'border-sky-600 bg-sky-50/40'
-          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-white'
+          ? isEmpty
+            ? 'border-red-600 bg-red-50/50'
+            : 'border-sky-600 bg-sky-50/40'
+          : `${stateDisplay.cardAlertClass} hover:border-slate-300 hover:bg-white`
       }`}
     >
       <div className="flex items-baseline justify-between gap-2 mb-2.5">
@@ -64,7 +76,7 @@ export function SiloVesselVisual({
           Silo {silo.id}
         </span>
         <span
-          className={`text-xs font-medium whitespace-nowrap ${stateDisplay.textClass}`}
+          className={`text-xs whitespace-nowrap ${stateDisplay.textClass}`}
         >
           <span aria-hidden="true" className="mr-1">
             {stateDisplay.glyph}
@@ -77,9 +89,14 @@ export function SiloVesselVisual({
         {/* Calibrated Cutaway Vessel */}
         <div className="relative w-16 h-36 shrink-0 flex flex-col">
           {/* Cylinder Body */}
-          <div className="relative flex-1 rounded-t-sm border border-slate-300 bg-white overflow-hidden">
+          <div
+            className={`relative flex-1 rounded-t-sm border bg-white overflow-hidden ${
+              isEmpty ? 'border-red-300' : 'border-slate-300'
+            }`}
+          >
             {/* Empty Headspace Indicator */}
-            <div className="absolute inset-x-0 top-0 bg-slate-100/80 border-b border-dashed border-slate-300 transition-all duration-200"
+            <div
+              className="absolute inset-x-0 top-0 bg-slate-100/80 border-b border-dashed border-slate-300 transition-all duration-200"
               style={{ height: `${100 - fillPct}%` }}
             />
 
@@ -107,7 +124,11 @@ export function SiloVesselVisual({
 
             {/* Percentage Readout inside Vessel */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="px-1 py-0.5 rounded bg-white/85 text-[11px] font-mono font-semibold tabular-nums text-slate-900">
+              <span
+                className={`px-1 py-0.5 rounded bg-white/90 text-[11px] font-mono font-semibold tabular-nums ${
+                  isEmpty ? 'text-red-700' : 'text-slate-900'
+                }`}
+              >
                 {fillPct.toFixed(1)}%
               </span>
             </div>
@@ -128,7 +149,9 @@ export function SiloVesselVisual({
                     : silo.estado === 'Sobreconsumo'
                       ? 'fill-amber-500/80 stroke-slate-300'
                       : 'fill-sky-600/85 stroke-slate-300'
-                  : 'fill-slate-100 stroke-slate-300'
+                  : isEmpty
+                    ? 'fill-red-50 stroke-red-300'
+                    : 'fill-slate-100 stroke-slate-300'
               }
               strokeWidth="1"
             />
@@ -139,12 +162,27 @@ export function SiloVesselVisual({
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 text-xs">
           <div className="space-y-1.5">
             <div>
-              <div className="text-[11px] text-slate-500">Inventario actual</div>
-              <div className="text-base font-mono font-semibold tabular-nums text-slate-900">
+              <div className="text-[11px] text-slate-500">Inventario estimado</div>
+              <div
+                className={`text-base font-mono font-semibold tabular-nums ${
+                  isEmpty ? 'text-red-700' : 'text-slate-900'
+                }`}
+              >
                 {silo.toneladas_actuales.toFixed(2)}
                 <span className="text-[11px] font-normal text-slate-500 ml-1">
                   t
                 </span>
+              </div>
+              <div className="text-[10px] font-mono tabular-nums text-slate-500 leading-tight mt-0.5">
+                Base: {silo.toneladas_base.toFixed(2)} t |{' '}
+                {silo.consumido_toneladas > 0 ? (
+                  <span className={isEmpty ? 'text-red-700 font-medium' : 'text-slate-700'}>
+                    -{silo.consumido_toneladas.toFixed(2)} t (-
+                    {silo.disminucion_porcentaje.toFixed(0)}%)
+                  </span>
+                ) : (
+                  <span>Consumido: 0.00 t</span>
+                )}
               </div>
             </div>
 
@@ -170,9 +208,9 @@ export function SiloVesselVisual({
               <div className="text-[11px] font-medium text-slate-600 leading-tight mt-0.5">
                 Prensa detenida
               </div>
-            ) : isExpired ? (
+            ) : isExpired || isEmpty ? (
               <div className="text-[11px] font-semibold text-red-700 leading-tight mt-0.5">
-                Debería estar vacío
+                {isEmpty ? 'Silo vacío (0 t)' : 'Debería estar vacío'}
               </div>
             ) : (
               <div className="mt-0.5 space-y-0.5">

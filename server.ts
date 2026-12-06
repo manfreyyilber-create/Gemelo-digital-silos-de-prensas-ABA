@@ -58,7 +58,7 @@ Reglas de planta:
 - Prensa 2 -> Silos 5 y 4 (capacidad 15 m, densidad 1.6 ton/m)
 - Prensa 3 -> Silos 2 y 1 (capacidad 15 m, densidad 1.6 ton/m)
 - Prensa 4 -> Silos 33 y 32 (capacidad 11 m, densidad 1.4 ton/m)
-- Estados: Nivel < 10% = "Vaciado crítico"; TPH > 9 = "Sobreconsumo"; Caso contrario = "Normal".
+- Estados: Toneladas actuales <= 0 = "Vacío"; Nivel < 10% = "Vaciado crítico"; TPH > 9 = "Sobreconsumo"; Caso contrario = "Normal".
 
 Genera un diagnóstico general técnico conciso y recomendaciones operativas accionables en español, priorizando silos críticos, tiempos vencidos, sobreconsumos y prensas detenidas.`;
 
