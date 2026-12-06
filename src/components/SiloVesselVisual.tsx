@@ -175,8 +175,15 @@ export function SiloVesselVisual({
                 Debería estar vacío
               </div>
             ) : (
-              <div className="font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
-                {formatHorasReadable(silo.tiempo_restante_horas)}
+              <div className="mt-0.5 space-y-0.5">
+                <div className="font-mono font-semibold tabular-nums text-slate-900">
+                  {formatHorasReadable(silo.tiempo_restante_horas)}
+                </div>
+                {silo.hora_estimada_vaciado && (
+                  <div className="text-[10px] font-mono tabular-nums text-slate-500">
+                    Vacía aprox. {silo.hora_estimada_vaciado}
+                  </div>
+                )}
               </div>
             )}
           </div>

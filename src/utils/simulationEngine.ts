@@ -197,6 +197,13 @@ export interface CalculateOptions {
   cruceMedianoche?: boolean;
 }
 
+export function formatMinutesAsHHMM(totalMinutes: number): string {
+  const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(normalized / 60)).padStart(2, '0');
+  const mm = String(normalized % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 export function calculatePlantSimulation(
   input: ManualInputData,
   options: CalculateOptions = {}
@@ -205,6 +212,7 @@ export function calculatePlantSimulation(
   hora_actual: string;
   hora_ultima_medicion: string;
   tiempo_transcurrido_horas: number;
+  cruceDetectado: boolean;
   timeWarning: string | null;
 } {
   const horaActual = options.horaActual ?? formatCurrentTimeHHMM(new Date());
@@ -213,18 +221,18 @@ export function calculatePlantSimulation(
   const actualMin = parseTimeToMinutes(horaActual) ?? 0;
   const medicionMin = parseTimeToMinutes(horaMedicion);
 
-  let diffMin = medicionMin !== null ? actualMin - medicionMin : 0;
+  let diffMin = 0;
+  let cruceDetectado = false;
   let timeWarning: string | null = null;
 
   if (medicionMin === null) {
     timeWarning = 'Formato de hora_ultima_medicion inválido. Usa HH:MM (24h).';
-  } else if (diffMin < 0) {
-    if (options.cruceMedianoche) {
-      diffMin += 24 * 60;
-    } else {
-      timeWarning =
-        'La hora de última medición es posterior a la hora actual. Activa "Medición día anterior" si corresponde al turno nocturno.';
-    }
+  } else {
+    const esCruceMedianoche =
+      actualMin < medicionMin || Boolean(options.cruceMedianoche);
+    const adjustedActualMin = esCruceMedianoche ? actualMin + 1440 : actualMin;
+    diffMin = adjustedActualMin - medicionMin;
+    cruceDetectado = esCruceMedianoche;
   }
 
   const tiempoTranscurrido = round2(diffMin / 60);
@@ -252,15 +260,22 @@ export function calculatePlantSimulation(
       const tiempoVaciado: number | string =
         tph <= 0 ? MSG_PRENSA_DETENIDA : round2(toneladasActuales / tph);
 
-      // 4. Tiempo restante
+      // 4. Tiempo restante y hora estimada de vaciado
       let tiempoRestante: number | string;
+      let horaEstimadaVaciado: string | null = null;
       if (tph <= 0) {
         tiempoRestante = MSG_PRENSA_DETENIDA;
       } else {
         const vaciadoNum = tiempoVaciado as number;
         const restanteNum = round2(vaciadoNum - tiempoTranscurrido);
-        tiempoRestante =
-          restanteNum < 0 ? MSG_SILO_VACIO : restanteNum;
+        if (restanteNum < 0) {
+          tiempoRestante = MSG_SILO_VACIO;
+        } else {
+          tiempoRestante = restanteNum;
+          horaEstimadaVaciado = formatMinutesAsHHMM(
+            actualMin + restanteNum * 60
+          );
+        }
       }
 
       // 5. Estados automáticos
@@ -292,6 +307,7 @@ export function calculatePlantSimulation(
         estado,
         nivel_porcentaje: nivelPorcentaje,
         tiempo_transcurrido_horas: tiempoTranscurrido,
+        hora_estimada_vaciado: horaEstimadaVaciado,
         alerta_sobreconsumo_con_critico: nivelPorcentaje < 10 && tph > 9,
       });
     }
@@ -302,6 +318,7 @@ export function calculatePlantSimulation(
     hora_actual: horaActual,
     hora_ultima_medicion: horaMedicion,
     tiempo_transcurrido_horas: tiempoTranscurrido,
+    cruceDetectado,
     timeWarning,
   };
 }

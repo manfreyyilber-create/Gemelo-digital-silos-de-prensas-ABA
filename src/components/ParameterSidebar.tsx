@@ -7,7 +7,6 @@ import type {
 } from '../types/simulator';
 import {
   PRESS_CONFIGS,
-  formatCurrentTimeHHMM,
   getPresets,
 } from '../utils/simulationEngine';
 
@@ -17,6 +16,7 @@ interface ParameterSidebarProps {
   useCustomHoraActual: boolean;
   customHoraActual: string;
   cruceMedianoche: boolean;
+  cruceDetectado: boolean;
   timeWarning: string | null;
   selectedSiloKey: SiloKey | null;
   onChangeMetrosVacios: (key: SiloKey, value: number) => void;
@@ -35,6 +35,7 @@ export function ParameterSidebar({
   useCustomHoraActual,
   customHoraActual,
   cruceMedianoche,
+  cruceDetectado,
   timeWarning,
   selectedSiloKey,
   onChangeMetrosVacios,
@@ -143,11 +144,7 @@ export function ParameterSidebar({
               id="hora-actual-input"
               type="time"
               disabled={!useCustomHoraActual}
-              value={
-                useCustomHoraActual
-                  ? customHoraActual
-                  : formatCurrentTimeHHMM(new Date())
-              }
+              value={useCustomHoraActual ? customHoraActual : horaActual}
               onChange={(e) => onChangeCustomHoraActual(e.target.value)}
               className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 disabled:bg-slate-100 disabled:text-slate-600 focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600"
             />
@@ -163,6 +160,12 @@ export function ParameterSidebar({
           />
           Medición realizada el día anterior (turno nocturno)
         </label>
+
+        {cruceDetectado && !timeWarning && (
+          <p className="text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded-md px-2.5 py-1.5 leading-snug">
+            Cruce de medianoche aplicado (+24h a hora actual: {input.hora_ultima_medicion} → {horaActual}).
+          </p>
+        )}
 
         {timeWarning && (
           <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 leading-snug">

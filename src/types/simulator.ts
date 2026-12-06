@@ -51,6 +51,7 @@ export interface SiloViewModel extends SiloCalculationOutput {
   capacidad_geometrica: number;
   nivel_porcentaje: number;
   tiempo_transcurrido_horas: number;
+  hora_estimada_vaciado: string | null;
   alerta_sobreconsumo_con_critico: boolean;
 }
 

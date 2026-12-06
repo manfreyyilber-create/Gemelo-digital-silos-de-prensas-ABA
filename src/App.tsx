@@ -255,6 +255,7 @@ export default function App() {
               useCustomHoraActual={useCustomHoraActual}
               customHoraActual={customHoraActual}
               cruceMedianoche={cruceMedianoche}
+              cruceDetectado={simulation.cruceDetectado}
               timeWarning={simulation.timeWarning}
               selectedSiloKey={selectedSiloKey}
               onChangeMetrosVacios={handleChangeMetrosVacios}

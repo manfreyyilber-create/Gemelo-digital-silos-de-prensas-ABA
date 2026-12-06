@@ -227,7 +227,7 @@ export function PlantSchematicView({
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Tiempo restante</div>
+              <div className="text-slate-500">Tiempo restante y hora estimada</div>
               <div
                 className={`mt-0.5 font-mono font-semibold tabular-nums ${
                   selectedSilo.tiempo_restante_horas === MSG_SILO_VACIO
@@ -237,7 +237,11 @@ export function PlantSchematicView({
               >
                 {typeof selectedSilo.tiempo_restante_horas === 'string'
                   ? selectedSilo.tiempo_restante_horas
-                  : formatHorasReadable(selectedSilo.tiempo_restante_horas)}
+                  : `${formatHorasReadable(selectedSilo.tiempo_restante_horas)}${
+                      selectedSilo.hora_estimada_vaciado
+                        ? ` · ${selectedSilo.hora_estimada_vaciado}`
+                        : ''
+                    }`}
               </div>
             </div>
           </div>
